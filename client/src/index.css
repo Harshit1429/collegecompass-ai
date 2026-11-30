@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body { @apply bg-ivory text-ink font-sans text-[15px] leading-relaxed; font-feature-settings: "tnum" 0; }
+  h1, h2, h3 { @apply font-serif text-navy; font-optical-sizing: auto; letter-spacing: -0.01em; }
+  ::selection { background: #EBE1CB; }
+  :focus-visible { outline: 2px solid #285B5B; outline-offset: 2px; border-radius: 4px; }
+  .num { font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+}
+
+@layer components {
+  .panel { @apply bg-white border border-stone rounded-md; }
+  .panel-pad { @apply p-5 sm:p-6; }
+  .hairline { @apply border-stone; }
+
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded px-4 h-10 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap; }
+  .btn-primary { @apply btn bg-navy text-ivory hover:bg-navy-700; }
+  .btn-accent { @apply btn bg-forest text-ivory hover:bg-teal; }
+  .btn-ghost { @apply btn text-navy hover:bg-parchment; }
+  .btn-outline { @apply btn border border-stone bg-white text-navy hover:border-slate-300 hover:bg-stone-50; }
+  .btn-sm { @apply h-8 px-3 text-[13px]; }
+
+  .label { @apply block text-[13px] font-semibold text-navy mb-1.5; }
+  .hint { @apply text-xs text-slate mt-1; }
+  .input { @apply w-full h-10 rounded border border-stone bg-white px-3 text-sm text-ink placeholder:text-slate-300 focus:border-teal focus:outline-none focus:ring-2 focus:ring-teal/15; }
+  .textarea { @apply input h-auto py-2.5 leading-relaxed; }
+
+  .chip { @apply inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-medium; }
+  .chip-neutral { @apply chip bg-stone-50 text-slate border border-stone; }
+  .chip-forest { @apply chip bg-forest-50 text-forest; }
+  .chip-gold { @apply chip bg-gold-50 text-bronze; }
+  .chip-rust { @apply chip bg-rust-50 text-rust; }
+  .chip-navy { @apply chip bg-navy text-ivory; }
+
+  .link { @apply text-teal underline decoration-teal/30 underline-offset-2 hover:decoration-teal; }
+  .table-base { @apply w-full text-sm; }
+  .table-base th { @apply text-left font-semibold text-slate text-xs px-4 py-2.5 border-b border-stone bg-stone-50; }
+  .table-base td { @apply px-4 py-3 border-b border-stone/70 align-top; }
+
+  .skeleton { @apply bg-parchment rounded animate-pulse; }
+  .prose-cc p { @apply mb-3 leading-relaxed; }
+  .prose-cc ul { @apply list-disc pl-5 mb-3 space-y-1; }
+  .prose-cc ol { @apply list-decimal pl-5 mb-3 space-y-1; }
+  .prose-cc strong { @apply font-semibold text-navy; }
+  .prose-cc h3, .prose-cc h4 { @apply font-sans font-semibold text-navy mt-3 mb-1 text-sm; }
+}

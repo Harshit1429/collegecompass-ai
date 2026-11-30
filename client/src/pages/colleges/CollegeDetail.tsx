@@ -1,0 +1,231 @@
+import { Link, useParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { Bookmark, ExternalLink, MessageSquare } from "lucide-react";
+import { get, post } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { useCompare } from "@/lib/compare";
+import { dateShort, inr } from "@/lib/format";
+import type { College, CollegeSummary, Fact, ResolvedFact } from "@/lib/types";
+import { Button, ErrorNote, LoadingRows, Panel, PanelTitle, Textarea } from "@/components/ui";
+import { FactValue, SourceLegend } from "@/components/Provenance";
+
+interface Detail {
+  college: College;
+  summary: CollegeSummary;
+  resolved: Record<"programmeFee" | "hostelAnnual" | "medianLPA" | "averageLPA" | "highestLPA" | "accreditation" | "establishedYear" | "minClass12Percent" | "seats", ResolvedFact<any>>;
+}
+
+export default function CollegeDetail({ inApp = false }: { inApp?: boolean }) {
+  const { slug } = useParams();
+  const base = inApp ? "/app" : "";
+  const q = useQuery({ queryKey: ["college", slug], queryFn: () => get<Detail>(`/colleges/${slug}`) });
+  const compare = useCompare();
+  const { signedIn } = useAuth();
+  const qc = useQueryClient();
+  const save = useMutation({ mutationFn: () => post("/saved", { type: "college", refId: q.data!.college.id }), onSuccess: () => qc.invalidateQueries({ queryKey: ["dashboard"] }) });
+
+  if (q.isLoading) return <div className={inApp ? "" : "mx-auto max-w-6xl px-5 py-12"}><LoadingRows rows={5} /></div>;
+  if (q.error || !q.data) return <div className={inApp ? "" : "mx-auto max-w-6xl px-5 py-12"}><ErrorNote error={q.error} /></div>;
+  const { college: c, resolved: r, summary } = q.data;
+  const course = c.courses[0];
+
+  const missing = [
+    ["programme fee", r.programmeFee],
+    ["hostel fee", r.hostelAnnual],
+    ["median package", r.medianLPA],
+    ["average package", r.averageLPA],
+    ["highest package", r.highestLPA],
+    ["accreditation", r.accreditation],
+    ["minimum Class 12 %", r.minClass12Percent],
+  ].filter(([, f]) => (f as ResolvedFact<unknown>).value === null).map(([k]) => k as string);
+
+  const sources = collectSources(c);
+
+  return (
+    <div className={inApp ? "" : "mx-auto max-w-6xl px-5 py-12"}>
+      <nav className="mb-4 text-sm text-slate">
+        <Link to={`${base}/colleges`} className="hover:text-navy">Colleges</Link> <span aria-hidden>/</span> <span className="text-navy">{c.shortName ?? c.name}</span>
+      </nav>
+      <header className="mb-8 flex flex-col gap-5 border-b border-stone pb-8 md:flex-row md:items-end md:justify-between">
+        <div>
+          <h1 className="text-[2.3rem] font-medium leading-tight">{c.name}</h1>
+          <p className="mt-2 text-slate">
+            {c.city}, {c.state}. {c.institutionType === "university" ? "Private university" : `Affiliated college${c.affiliation ? ` (${c.affiliation})` : ""}`}
+            {c.womenOnly ? ". Women only" : ""}.
+          </p>
+          <p className="mt-2 text-xs text-slate">
+            {c.dataStatus === "seeded-research" ? "Data collected by manual research from public portals" : c.dataStatus === "scraped" ? "Includes data extracted from web pages via Scrapingdog" : "Verified"}. Updated {dateShort(c.updatedAt)}. {c.lastVerifiedAt ? `Last verified ${dateShort(c.lastVerifiedAt)}.` : "Not yet verified against the official website."}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {c.website ? (
+            <a href={c.website} target="_blank" rel="noreferrer" className="btn-outline">
+              Official website <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          ) : (
+            <span className="chip-neutral h-10 px-3">Official website not yet verified</span>
+          )}
+          <Button variant={compare.has(c.id) ? "accent" : "outline"} onClick={() => compare.toggle(c.id)} disabled={!compare.has(c.id) && compare.full}>
+            {compare.has(c.id) ? "In comparison" : "Add to compare"}
+          </Button>
+          {signedIn && (
+            <Button variant="outline" onClick={() => save.mutate()} loading={save.isPending} disabled={save.isSuccess}>
+              <Bookmark className="h-4 w-4" /> {save.isSuccess ? "Saved" : "Save"}
+            </Button>
+          )}
+        </div>
+      </header>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        <div className="space-y-6">
+          <Panel>
+            <PanelTitle sub="Click the marker next to a figure to see its sources.">Costs and outcomes for {course?.name ?? "BCA"}</PanelTitle>
+            <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-3">
+              <Stat label="Programme fee" sub={`${course?.durationYears ?? 3} years`}><FactValue fact={r.programmeFee} format={(v: number) => inr(v)} /></Stat>
+              <Stat label="Hostel per year"><FactValue fact={r.hostelAnnual} format={(v: number) => inr(v)} /></Stat>
+              <Stat label="Minimum Class 12"><FactValue fact={r.minClass12Percent} format={(v: number) => `${v}%`} empty="Not published" /></Stat>
+              <Stat label="Median package"><FactValue fact={r.medianLPA} format={(v: number) => `₹${v} LPA`} empty="Not published" /></Stat>
+              <Stat label="Average package"><FactValue fact={r.averageLPA} format={(v: number) => `₹${v} LPA`} empty="Not published" /></Stat>
+              <Stat label="Highest package"><FactValue fact={r.highestLPA} format={(v: number) => `₹${v} LPA`} empty="Not published" /></Stat>
+            </dl>
+            {c.placements?.scope && (
+              <p className="mt-6 rounded bg-parchment/70 px-3 py-2 text-xs text-ink">
+                <span className="font-semibold">Placement scope:</span> {c.placements.scope}. Average, median and highest packages measure different things: the median is the middle student, the highest is one student.
+              </p>
+            )}
+            <div className="mt-5"><SourceLegend /></div>
+          </Panel>
+
+          <Panel>
+            <PanelTitle>Programme details</PanelTitle>
+            <dl className="divide-y divide-stone text-sm">
+              <Row label="Duration">{course?.durationYears ?? "—"} years ({(course?.durationYears ?? 3) * 2} semesters)</Row>
+              <Row label="Specialisations">{course?.specializations?.length ? course.specializations.join(", ") : <span className="text-slate-300">Not listed</span>}</Row>
+              <Row label="Eligibility">{factText(course?.eligibility)}</Row>
+              <Row label="Admission mode">{factText(course?.admissionMode)}</Row>
+              <Row label="Entrance exams">{course?.entranceExams?.length ? course.entranceExams.join(", ") : <span className="text-slate-300">None listed in our sources</span>}</Row>
+              <Row label="Seats"><FactValue fact={r.seats} format={(v: number) => String(v)} /></Row>
+              <Row label="Accreditation"><FactValue fact={r.accreditation} format={(v: string) => v} empty="Not listed" /></Row>
+              <Row label="Established"><FactValue fact={r.establishedYear} format={(v: number) => String(v)} empty="Not listed" /></Row>
+              {c.recruiters?.[0] && <Row label="Recruiters">{c.recruiters[0].value.join(", ")} <span className="text-xs text-slate">({c.recruiters[0].note ?? c.recruiters[0].sourceName})</span></Row>}
+            </dl>
+          </Panel>
+
+          {missing.length > 0 && (
+            <Panel className="bg-stone-50/60">
+              <p className="text-sm text-ink">
+                <span className="font-semibold text-navy">Not in our sources yet:</span> {missing.join(", ")}. We show these as missing rather than estimating them. Check the official website before you decide.
+              </p>
+            </Panel>
+          )}
+        </div>
+
+        <aside className="space-y-6">
+          {inApp ? <AskAdmission collegeId={c.id} /> : (
+            <Panel>
+              <PanelTitle>Questions about admission?</PanelTitle>
+              <p className="text-sm text-slate">Sign in to ask the admission assistant about {c.shortName ?? c.name} and track your application steps.</p>
+              <Link to="/register" className="btn-primary mt-4 w-full">Create a free account</Link>
+            </Panel>
+          )}
+          <Panel>
+            <PanelTitle>Sources ({sources.length})</PanelTitle>
+            <ul className="space-y-2.5 text-sm">
+              {sources.map((s) => (
+                <li key={s.url}>
+                  <a href={s.url} target="_blank" rel="noreferrer" className="link break-all">{s.name}</a>
+                  <p className="text-xs text-slate">{s.category === "official" ? "Official" : "Third-party"}, {s.count} value{s.count > 1 ? "s" : ""}. <span className="break-all">{new URL(s.url).pathname.slice(0, 48)}</span></p>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+          {summary.conflicts.length > 0 && (
+            <Panel className="border-rust/30">
+              <p className="text-sm text-rust"><span className="font-semibold">Sources disagree</span> on the {summary.conflicts.join(" and ")}. Open the markers above to compare them.</p>
+            </Panel>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+function Stat({ label, sub, children }: { label: string; sub?: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="text-xs text-slate">{label}{sub && <span className="ml-1 text-slate-300">{sub}</span>}</dt>
+      <dd className="mt-1 text-xl font-semibold text-navy">{children}</dd>
+    </div>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="grid gap-1 py-3 sm:grid-cols-[160px_1fr]">
+      <dt className="text-slate">{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+function factText(list?: Fact<string>[]) {
+  if (!list?.length) return <span className="text-slate-300">Not listed</span>;
+  return (
+    <span>
+      {list[0].value} <a className="link text-xs" href={list[0].sourceUrl} target="_blank" rel="noreferrer">({list[0].sourceName})</a>
+    </span>
+  );
+}
+
+function collectSources(c: College) {
+  const map = new Map<string, { url: string; name: string; category: string; count: number }>();
+  const visit = (v: unknown) => {
+    if (Array.isArray(v)) v.forEach(visit);
+    else if (v && typeof v === "object") {
+      const f = v as Partial<Fact<unknown>>;
+      if (f.sourceUrl && f.sourceName) {
+        const e = map.get(f.sourceUrl) ?? { url: f.sourceUrl, name: f.sourceName, category: f.sourceCategory ?? "aggregator", count: 0 };
+        e.count++;
+        map.set(f.sourceUrl, e);
+      } else Object.values(v).forEach(visit);
+    }
+  };
+  visit(c);
+  return [...map.values()].sort((a, b) => b.count - a.count);
+}
+
+function AskAdmission({ collegeId }: { collegeId: string }) {
+  const [q, setQ] = useState("What is the admission process and which documents do I need?");
+  const m = useMutation({
+    mutationFn: () => post<{ answer: { answer: string; steps: { title: string; detail: string; confirmWithCollege: boolean }[]; documents: string[]; unknowns: string[] }; website: string | null }>("/admission/ask", { collegeId, question: q }),
+  });
+  return (
+    <Panel>
+      <PanelTitle sub="Answers use only this college's sourced record.">
+        <span className="inline-flex items-center gap-2"><MessageSquare className="h-4 w-4 text-gold" /> Admission assistant</span>
+      </PanelTitle>
+      <Textarea rows={3} value={q} onChange={(e) => setQ(e.target.value)} aria-label="Your admission question" />
+      <Button className="mt-3 w-full" onClick={() => m.mutate()} loading={m.isPending} disabled={q.length < 3}>Ask</Button>
+      <ErrorNote error={m.error} className="mt-3" />
+      {m.data && (
+        <div className="mt-4 space-y-3 text-sm">
+          <p>{m.data.answer.answer}</p>
+          {m.data.answer.steps.length > 0 && (
+            <ol className="space-y-2">
+              {m.data.answer.steps.map((s, i) => (
+                <li key={i} className="text-xs">
+                  <span className="font-semibold text-navy">{i + 1}. {s.title}</span>
+                  {s.confirmWithCollege && <span className="chip-gold ml-1.5">Confirm with college</span>}
+                  <p className="text-slate">{s.detail}</p>
+                </li>
+              ))}
+            </ol>
+          )}
+          {m.data.answer.documents.length > 0 && <p className="text-xs"><span className="font-semibold">Documents to confirm:</span> {m.data.answer.documents.join(", ")}</p>}
+          {m.data.answer.unknowns.length > 0 && <p className="text-xs text-bronze">Not in our data: {m.data.answer.unknowns.join("; ")}</p>}
+        </div>
+      )}
+    </Panel>
+  );
+}
