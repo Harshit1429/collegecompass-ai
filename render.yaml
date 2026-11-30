@@ -24,11 +24,11 @@ services:
       - key: ALLOW_DEMO_AUTH
         value: "false"
       - key: AI_PROVIDER
-        value: gemini
-      - key: GEMINI_API_KEY
+        value: openai
+      - key: OPENAI_API_KEY
         sync: false
-      - key: GEMINI_MODEL
-        value: gemini-flash-latest
+      - key: OPENAI_MODEL
+        value: gpt-5-mini
       - key: AI_DAILY_REQUEST_LIMIT_PER_USER
         value: "80"
       - key: ENRICH_COLLEGES

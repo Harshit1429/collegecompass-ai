@@ -20,6 +20,16 @@ api.interceptors.request.use(async (config) => {
   return config;
 });
 
+// If the API address is wrong, static hosts answer /api/* with the website's own HTML page.
+// Treat any non-JSON answer as "server unreachable" so pages show an error instead of crashing.
+api.interceptors.response.use((res) => {
+  const type = String(res.headers?.["content-type"] ?? "");
+  if (res.status !== 204 && res.status !== 304 && (typeof res.data === "string" || (type && !type.includes("json")))) {
+    return Promise.reject(Object.assign(new Error("Cannot reach the CollegeCompass server."), { code: "ERR_NOT_API" }));
+  }
+  return res;
+});
+
 export interface ApiErrorShape {
   code: string;
   message: string;
@@ -30,6 +40,8 @@ export function apiError(e: unknown): ApiErrorShape {
   const ax = e as AxiosError<{ error?: ApiErrorShape }>;
   if (ax?.response?.data?.error) return ax.response.data.error;
   if (ax?.code === "ECONNABORTED") return { code: "timeout", message: "The request took too long. Try again." };
+  if ((e as { code?: string })?.code === "ERR_NOT_API") return { code: "network", message: "Cannot reach the CollegeCompass server right now. Please try again in a minute." };
+  if ((ax?.response?.status ?? 0) >= 500) return { code: "server", message: "The CollegeCompass server is starting up or unavailable. Please try again in a minute." };
   if (ax?.message === "Network Error") return { code: "network", message: "Cannot reach the CollegeCompass API. Check that the server is running." };
   return { code: "unknown", message: (e as Error)?.message ?? "Something went wrong." };
 }
