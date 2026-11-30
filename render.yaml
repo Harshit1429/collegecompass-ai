@@ -1,0 +1,47 @@
+services:
+  - type: web
+    name: collegecompass-api
+    runtime: node
+    rootDir: server
+    region: singapore
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        value: collegecompassai
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: ALLOW_DEMO_AUTH
+        value: "false"
+      - key: AI_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-flash-latest
+      - key: AI_DAILY_REQUEST_LIMIT_PER_USER
+        value: "80"
+      - key: ENRICH_COLLEGES
+        value: "true"
+      - key: ENRICH_INTERVAL_MS
+        value: "4000"
+      - key: AI_EXTRACT_PAGES
+        value: "true"
+      - key: SCRAPINGDOG_API_KEY
+        sync: false
+      - key: SCRAPINGDOG_CREDIT_CAP
+        value: "48000"
+      - key: SCRAPINGDOG_CONCURRENCY
+        value: "3"
+      - key: JOB_SEARCH_CACHE_HOURS
+        value: "72"

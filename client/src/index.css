@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body { @apply bg-canvas text-ink font-sans text-[15px] leading-relaxed; }
+  h1, h2, h3 { @apply font-sans font-bold text-ink; letter-spacing: -0.02em; }
+  ::selection { background: #E7E4FC; }
+  :focus-visible { outline: 2px solid #6555E2; outline-offset: 2px; border-radius: 8px; }
+  .num { font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+}
+
+@layer components {
+  .panel { @apply bg-white border border-stone/80 rounded-2xl shadow-card; }
+  .panel-pad { @apply p-5 sm:p-6; }
+
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 h-10 text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap; }
+  .btn-primary { @apply btn bg-brand text-white shadow-brand hover:bg-brand-600; }
+  .btn-accent { @apply btn bg-brand-100 text-brand-700 hover:bg-brand-200; }
+  .btn-ghost { @apply btn text-ink hover:bg-brand-50; }
+  .btn-outline { @apply btn border border-stone bg-white text-ink hover:border-brand-300 hover:text-brand-700; }
+  .btn-sm { @apply h-8 px-3 text-[13px] rounded-lg; }
+
+  .label { @apply block text-[13px] font-semibold text-ink mb-1.5; }
+  .hint { @apply text-xs text-slate mt-1; }
+  .input { @apply w-full h-10 rounded-xl border border-stone bg-white px-3 text-sm text-ink placeholder:text-slate-300 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/10; }
+  .textarea { @apply input h-auto py-2.5 leading-relaxed; }
+
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  .chip-neutral { @apply chip bg-stone-50 text-slate border border-stone; }
+  .chip-forest { @apply chip bg-success-50 text-success; }
+  .chip-gold { @apply chip bg-warn-50 text-warn; }
+  .chip-rust { @apply chip bg-danger-50 text-danger; }
+  .chip-navy { @apply chip bg-brand text-white; }
+  .chip-brand { @apply chip bg-brand-50 text-brand-700; }
+
+  .link { @apply text-brand-700 underline decoration-brand/30 underline-offset-2 hover:decoration-brand; }
+  .table-base { @apply w-full text-sm; }
+  .table-base th { @apply text-left font-semibold text-slate text-xs px-4 py-3 border-b border-stone bg-stone-50; }
+  .table-base td { @apply px-4 py-3 border-b border-stone/70 align-top; }
+
+  .skeleton { @apply bg-brand-50 rounded-xl animate-pulse; }
+  .prose-cc p { @apply mb-3 leading-relaxed; }
+  .prose-cc ul { @apply list-disc pl-5 mb-3 space-y-1; }
+  .prose-cc ol { @apply list-decimal pl-5 mb-3 space-y-1; }
+  .prose-cc strong { @apply font-semibold text-ink; }
+  .prose-cc h3, .prose-cc h4 { @apply font-semibold text-ink mt-3 mb-1 text-sm; }
+}

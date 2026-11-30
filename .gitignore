@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.local
+server/.data/
+*.log
+.DS_Store
+*firebase-adminsdk*.json
+serviceAccount*.json
+server/cloudrun.env.yaml
+.firebase/
